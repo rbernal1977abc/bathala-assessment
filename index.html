@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bathala Assessment - Interactive 3D Property Designer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: #f0f2f5;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1E3A8A 0%, #2D4A9A 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            font-weight: 800;
+        }
+
+        .header h1 span {
+            color: #F59E0B;
+        }
+
+        .progress-container {
+            padding: 25px 25px 0;
+            background: white;
+        }
+
+        .progress-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            background: #f1f5f9;
+            border-radius: 12px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .progress-step.active {
+            background: #1E3A8A;
+            color: white;
+            transform: scale(1.02);
+            box-shadow: 0 4px 12px rgba(30, 58, 138, 0.3);
+        }
+
+        .progress-fill {
+            height: 6px;
+            background: linear-gradient(90deg, #1E3A8A, #F59E0B);
+            transition: width 0.3s;
+            border-radius: 3px;
+        }
+
+        .main-content {
+            padding: 30px;
+            background: white;
+        }
+
+        .form-step {
+            display: none;
+            animation: fadeIn 0.5s;
+        }
+
+        .form-step.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #1E3A8A;
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            background: #f8fafc;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            min-width: 120px;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            accent-color: #1E3A8A;
+        }
+
+        /* Interactive Designer */
+        .designer-studio {
+            background: white;
+            border-radius: 20px;
+            padding: 20px;
+            margin: 20px 0;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+            border: 2px solid #e2e8f0;
+            display: flex;
+            gap: 20px;
+        }
+
+        /* Tool Panel */
+        .tool-panel {
+            width: 280px;
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .tool-title {
+            font-weight: 700;
+            color: #1E3A8A;
+            margin-bottom: 15px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #F59E0B;
+        }
+
+        .tool-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .tool-btn {
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            font-weight: 600;
+            color: #334155;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .tool-btn:hover {
+            background: #1E3A8A;
+            color: white;
+            border-color: #1E3A8A;
+        }
+
+        .tool-btn.active {
+            background: #1E3A8A;
+            color: white;
+            border-color: #1E3A8A;
+        }
+
+        /* Text tool and labels */
+        .text-tool-container {
+            margin-bottom: 20px;
+        }
+
+        .text-input-group {
+            display: flex;
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .text-input-group input {
+            flex: 1;
+            padding: 10px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .text-input-group button {
+            padding: 10px 15px;
+            background: #1E3A8A;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .text-input-group button:hover {
+            background: #2D4A9A;
+        }
+
+        .text-items-list {
+            max-height: 150px;
+            overflow-y: auto;
+            margin-top: 10px;
+            padding: 5px;
+            background: white;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .text-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 0.9em;
+        }
+
+        .text-item:last-child {
+            border-bottom: none;
+        }
+
+        .text-item button {
+            padding: 2px 8px;
+            background: #DC2626;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8em;
+        }
+
+        .sensor-palette {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin: 15px 0;
+        }
+
+        .sensor-item {
+            padding: 12px 8px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            background: white;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            font-size: 0.9em;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .sensor-item:hover {
+            transform: scale(1.05);
+            border-color: #1E3A8A;
+        }
+
+        .sensor-item.active {
+            border-color: #1E3A8A;
+            background: #f0f4ff;
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.2);
+        }
+
+        /* Icon-only sensors - no colors */
+        .sensor-item.door { border-left: 4px solid #94a3b8; }
+        .sensor-item.window { border-left: 4px solid #94a3b8; }
+        .sensor-item.motion { border-left: 4px solid #94a3b8; }
+        .sensor-item.fire { border-left: 4px solid #94a3b8; }
+        .sensor-item.siren { border-left: 4px solid #94a3b8; }
+        .sensor-item.outdoor { border-left: 4px solid #94a3b8; }
+
+        .sensor-icon-preview {
+            font-size: 24px;
+            line-height: 1;
+        }
+
+        /* Drawing Canvas */
+        .drawing-canvas-container {
+            flex: 1;
+            position: relative;
+            min-height: 600px;
+            background: #ffffff;
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: inset 0 0 0 2px #e2e8f0;
+        }
+
+        #drawingCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            min-height: 600px;
+            background: white;
+            cursor: crosshair;
+            touch-action: none;
+        }
+
+        .canvas-coordinates {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(255,255,255,0.9);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            border: 1px solid #e2e8f0;
+            z-index: 10;
+        }
+
+        .canvas-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+            z-index: 50;
+        }
+
+        .canvas-btn {
+            padding: 8px 16px;
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-weight: 600;
+            color: #1E3A8A;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .canvas-btn:hover {
+            background: #1E3A8A;
+            color: white;
+        }
+
+        /* Sensor Legend - Icon only */
+        .sensor-legend {
+            margin-top: 20px;
+            padding: 15px;
+            background: white;
+            border-radius: 12px;
+            border: 2px solid #e2e8f0;
+        }
+
+        .legend-title {
+            font-weight: 700;
+            color: #1E3A8A;
+            margin-bottom: 10px;
+        }
+
+        .legend-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.85em;
+        }
+
+        .legend-icon {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+
+        /* Selected item highlight */
+        .selected-item {
+            outline: 3px solid #F59E0B;
+            outline-offset: 2px;
+        }
+
+        /* Print Styles - Optimized for single A4 page */
+        @media print {
+            @page {
+                size: A4;
+                margin: 0.8cm;
+            }
+            
+            body * {
+                visibility: hidden;
+            }
+            .print-section, .print-section * {
+                visibility: visible;
+            }
+            .print-section {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 0;
+                background: white;
+            }
+            .no-print {
+                display: none !important;
+            }
+            
+            /* Side by side layout - compact */
+            .print-container {
+                display: flex;
+                gap: 10px;
+                min-height: 26cm;
+                padding: 2mm;
+            }
+            
+            .print-left {
+                flex: 1;
+                padding-right: 8px;
+                border-right: 2px solid #e2e8f0;
+            }
+            
+            .print-right {
+                flex: 0.8; /* Slightly smaller to fit on one page */
+                display: flex;
+                flex-direction: column;
+            }
+            
+            .print-header {
+                text-align: center;
+                margin-bottom: 5px;
+                border-bottom: 2px solid #1E3A8A;
+                padding-bottom: 3px;
+            }
+            
+            .print-header h2 {
+                color: #1E3A8A;
+                font-size: 14pt;
+                margin: 0;
+            }
+            
+            .print-header p {
+                font-size: 8pt;
+                color: #4b5563;
+                margin: 0;
+            }
+            
+            /* Compact data cards */
+            .print-data-card {
+                border: 1px solid #e2e8f0;
+                border-radius: 4px;
+                padding: 4px;
+                margin-bottom: 5px;
+                background: #f8fafc;
+                break-inside: avoid;
+            }
+            
+            .print-data-card h4 {
+                color: #1E3A8A;
+                font-size: 9pt;
+                margin: 0 0 2px 0;
+                padding-bottom: 1px;
+                border-bottom: 1px solid #F59E0B;
+            }
+            
+            .print-data-row {
+                display: flex;
+                justify-content: space-between;
+                font-size: 7.5pt;
+                padding: 1px 0;
+                border-bottom: 1px dotted #e2e8f0;
+            }
+            
+            .print-data-row:last-child {
+                border-bottom: none;
+            }
+            
+            .print-label {
+                font-weight: 600;
+                color: #334155;
+            }
+            
+            .print-value {
+                color: #1E3A8A;
+            }
+            
+            /* Smaller drawing to fit on one page */
+            .print-right canvas {
+                width: 100%;
+                height: auto;
+                max-height: 16cm;
+                border: 1px solid #1E3A8A;
+                border-radius: 4px;
+                margin-bottom: 3px;
+                background: white;
+            }
+            
+            .print-footer {
+                text-align: center;
+                font-size: 6pt;
+                color: #64748b;
+                border-top: 1px solid #e2e8f0;
+                padding-top: 2px;
+                margin-top: 3px;
+            }
+            
+            /* Sensor summary grid */
+            .sensor-summary-grid {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 2px;
+                margin-top: 2px;
+            }
+            
+            .sensor-summary-item {
+                display: flex;
+                align-items: center;
+                gap: 3px;
+                font-size: 7pt;
+                padding: 1px;
+                background: white;
+                border-radius: 3px;
+            }
+        }
+
+        /* Packages and other sections */
+        .packages-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+
+        .package-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            border: 2px solid #e2e8f0;
+            transition: all 0.3s;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .package-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.1);
+        }
+
+        .package-card.selected {
+            border-color: #1E3A8A;
+            background: #f0f4ff;
+        }
+
+        .package-card.premium.selected {
+            border-color: #F59E0B;
+            background: #fff7e6;
+        }
+
+        .package-checkbox {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            width: 22px;
+            height: 22px;
+            border: 2px solid #94a3b8;
+            border-radius: 6px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .package-card.selected .package-checkbox {
+            background: #1E3A8A;
+            border-color: #1E3A8A;
+        }
+
+        .package-card.premium.selected .package-checkbox {
+            background: #F59E0B;
+            border-color: #F59E0B;
+        }
+
+        .package-checkbox:after {
+            content: "✓";
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .package-card.selected .package-checkbox:after {
+            display: block;
+        }
+
+        .package-header {
+            text-align: center;
+            margin-bottom: 15px;
+            padding-left: 20px;
+        }
+
+        .package-name {
+            font-size: 1.2em;
+            font-weight: 700;
+            color: #1E3A8A;
+        }
+
+        .package-card.premium .package-name {
+            color: #F59E0B;
+        }
+
+        .package-features {
+            list-style: none;
+            padding: 0;
+        }
+
+        .package-features li {
+            padding: 8px 0;
+            border-bottom: 1px solid #f1f5f9;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95em;
+        }
+
+        .package-features li:before {
+            content: "✓";
+            color: #10B981;
+            font-weight: 700;
+            background: #e6f7e6;
+            width: 20px;
+            height: 20px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .bundle-note {
+            text-align: center;
+            margin-top: 12px;
+            padding: 8px;
+            background: #FEF3C7;
+            border-radius: 8px;
+            color: #92400E;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .monitoring-section {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 20px;
+            margin: 20px 0;
+        }
+
+        .monitoring-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        .monitoring-option {
+            background: white;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-align: center;
+        }
+
+        .monitoring-option.selected {
+            background: #1E3A8A;
+            color: white;
+            border-color: #1E3A8A;
+        }
+
+        .sits-badge {
+            background: #F59E0B;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7em;
+            margin-left: 5px;
+        }
+
+        .results-panel {
+            background: #f8fafc;
+            border-radius: 16px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .sensors-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 15px;
+        }
+
+        .sensor-card {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            border-left: 4px solid #1E3A8A;
+        }
+
+        .sensor-card .value {
+            font-size: 2em;
+            font-weight: 700;
+            color: #1E3A8A;
+        }
+
+        .total-section {
+            background: linear-gradient(135deg, #1E3A8A, #2D4A9A);
+            color: white;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .total-value {
+            font-size: 2.5em;
+            font-weight: 800;
+        }
+
+        .btn {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #1E3A8A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2D4A9A;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(30, 58, 138, 0.3);
+        }
+
+        .btn-success {
+            background: #10B981;
+            color: white;
+        }
+
+        .btn-warning {
+            background: #F59E0B;
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #D97706;
+        }
+
+        .button-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 30px;
+            padding-top: 20px;
+            border-top: 2px solid #e2e8f0;
+        }
+
+        .print-section {
+            background: white;
+            padding: 20px;
+            border: 2px dashed #1E3A8A;
+            border-radius: 16px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>BATHALA <span>ASSESSMENT</span></h1>
+            <p>Interactive Property Designer • Draw & Place Sensors</p>
+        </div>
+
+        <div class="progress-container">
+            <div class="progress-bar">
+                <div class="progress-step active" onclick="goToStep(1)"><span>📋 Basic Info</span></div>
+                <div class="progress-step" onclick="goToStep(2)"><span>🏠 Property</span></div>
+                <div class="progress-step" onclick="goToStep(3)"><span>👥 Occupants</span></div>
+                <div class="progress-step" onclick="goToStep(4)"><span>🌅 Lifestyle</span></div>
+                <div class="progress-step" onclick="goToStep(5)"><span>📊 Design & Review</span></div>
+            </div>
+            <div class="progress-fill" id="progressFill" style="width: 20%"></div>
+        </div>
+
+        <div class="main-content">
+            <!-- Step 1: Basic Information -->
+            <div class="form-step active" id="step1">
+                <h2 style="color: #1E3A8A; margin-bottom: 20px;">📋 Basic Information</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>First Name</label>
+                        <input type="text" id="firstName" placeholder="Enter first name" value="John" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Last Name</label>
+                        <input type="text" id="lastName" placeholder="Enter last name" value="Doe" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address</label>
+                        <input type="email" id="email" placeholder="Enter email" value="john@example.com" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Contact Number</label>
+                        <input type="tel" id="contact" placeholder="Enter contact number" value="+1 234 5678" onchange="updateCalculations()">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 2: Property Details -->
+            <div class="form-step" id="step2">
+                <h2 style="color: #1E3A8A; margin-bottom: 20px;">🏠 Property Details</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Lot Size (sqm)</label>
+                        <input type="number" id="lotSize" min="0" value="300" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>House Size (sqm)</label>
+                        <input type="number" id="houseSize" min="0" value="200" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Floors</label>
+                        <input type="number" id="stories" min="1" max="4" value="2" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Rooms</label>
+                        <input type="number" id="rooms" min="1" value="4" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Kitchens</label>
+                        <input type="number" id="kitchens" min="1" value="1" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Bathrooms</label>
+                        <input type="number" id="bathrooms" min="1" value="2" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Front Doors</label>
+                        <input type="number" id="frontDoors" min="1" value="1" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Back Doors</label>
+                        <input type="number" id="backDoors" min="0" value="1" onchange="updateCalculations()">
+                    </div>
+                    <div class="form-group">
+                        <label>Number of Windows</label>
+                        <input type="number" id="windows" min="1" value="10" onchange="updateCalculations()">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Outdoor Features</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="frontGarden" onchange="updateCalculations()"> 🌳 Front Garden
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="backGarden" onchange="updateCalculations()"> 🌿 Back Garden
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="swimmingPool" onchange="updateCalculations()"> 🏊 Swimming Pool
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 3: Occupants & Pets -->
+            <div class="form-step" id="step3">
+                <h2 style="color: #1E3A8A; margin-bottom: 20px;">👥 Occupants & Pets</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Total Occupants</label>
+                        <input type="number" id="totalOccupants" min="1" value="4" onchange="updateCalculations()">
+                    </div>
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <h3 style="color: #4b5563; margin-bottom: 15px;">Special Occupants</h3>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="seniorCitizen" onchange="updateCalculations()"> 👴 Senior Citizen
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="baby" onchange="updateCalculations()"> 👶 Baby
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="housemaids" onchange="updateCalculations()"> 🏠 Housemaids
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="driver" onchange="updateCalculations()"> 🚗 Driver
+                        </label>
+                    </div>
+                </div>
+
+                <div style="margin: 20px 0;">
+                    <h3 style="color: #4b5563; margin-bottom: 15px;">Pets</h3>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label>Pets Outside?</label>
+                            <select id="petsOutside" onchange="updateCalculations()">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Pets Inside?</label>
+                            <select id="petsInside" onchange="togglePetSizes(); updateCalculations()">
+                                <option value="false">No</option>
+                                <option value="true">Yes</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="form-group" id="petSizesGroup" style="display: none; margin-top: 15px;">
+                        <label>Pet Sizes (select all that apply)</label>
+                        <div class="checkbox-group">
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="petsSmall" value="small" onchange="updateCalculations()"> Small
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="petsMedium" value="medium" onchange="updateCalculations()"> Medium
+                            </label>
+                            <label class="checkbox-item">
+                                <input type="checkbox" id="petsLarge" value="large" onchange="updateCalculations()"> Large
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 4: Lifestyle & Schedule -->
+            <div class="form-step" id="step4">
+                <h2 style="color: #1E3A8A; margin-bottom: 20px;">🌅 Lifestyle & Schedule</h2>
+                
+                <div style="margin-bottom: 25px;">
+                    <h3 style="color: #4b5563; margin-bottom: 15px;">Weekday Activities</h3>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="weekdaySchool"> 📚 School Time
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="weekdayWork"> 💼 Work Time
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" id="weekdayHome"> 🏠 Usually Home
+                        </label>
+                    </div>
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>🎉 Host Parties?</label>
+                        <select id="hostsParties">
+                            <option value="false">Rarely/Never</option>
+                            <option value="true">Sometimes/Often</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>📦 Frequent Deliveries?</label>
+                        <select id="frequentDeliveries">
+                            <option value="false">No</option>
+                            <option value="true">Yes</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>👥 Usually Stay Home (day)</label>
+                        <input type="number" id="stayHome" min="0" value="1">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Step 5: Interactive Design & Review -->
+            <div class="form-step" id="step5">
+                <h2 style="color: #1E3A8A; margin-bottom: 20px;">📊 Interactive Property Designer</h2>
+                
+                <!-- Interactive Designer -->
+                <div class="designer-studio">
+                    <!-- Tool Panel -->
+                    <div class="tool-panel">
+                        <div class="tool-title">🛠️ DESIGN TOOLS</div>
+                        
+                        <div class="tool-buttons">
+                            <button class="tool-btn active" id="selectTool" onclick="setTool('select')">
+                                <span>⬆️</span> Select / Move
+                            </button>
+                            <button class="tool-btn" id="drawTool" onclick="setTool('draw')">
+                                <span>⬛</span> Draw Outline
+                            </button>
+                            <button class="tool-btn" id="textTool" onclick="setTool('text')">
+                                <span>📝</span> Add Text
+                            </button>
+                            <button class="tool-btn" id="doorTool" onclick="setTool('door')">
+                                <span>🚪</span> Add Door
+                            </button>
+                            <button class="tool-btn" id="windowTool" onclick="setTool('window')">
+                                <span>🪟</span> Add Window
+                            </button>
+                        </div>
+
+                        <!-- Text Tool Section -->
+                        <div class="text-tool-container" id="textToolSection" style="display: none;">
+                            <div class="tool-title">📝 ADD TEXT LABEL</div>
+                            <div class="text-input-group">
+                                <input type="text" id="textInput" placeholder="e.g., Floor 1, Living Room, Kitchen" maxlength="30">
+                                <button onclick="addTextLabel()">Add</button>
+                            </div>
+                            <div class="text-items-list" id="textItemsList">
+                                <!-- Text items will appear here -->
+                            </div>
+                        </div>
+
+                        <div class="tool-title" style="margin-top: 20px;">📡 SENSORS</div>
+                        <div class="sensor-palette">
+                            <div class="sensor-item door" onclick="selectSensor('door')" id="sensor-door">
+                                <span class="sensor-icon-preview">🚪</span>
+                                <span>Door Sensor</span>
+                            </div>
+                            <div class="sensor-item window" onclick="selectSensor('window')" id="sensor-window">
+                                <span class="sensor-icon-preview">🪟</span>
+                                <span>Window Sensor</span>
+                            </div>
+                            <div class="sensor-item motion" onclick="selectSensor('motion')" id="sensor-motion">
+                                <span class="sensor-icon-preview">↻</span>
+                                <span>Motion Sensor</span>
+                            </div>
+                            <div class="sensor-item fire" onclick="selectSensor('fire')" id="sensor-fire">
+                                <span class="sensor-icon-preview">🔥</span>
+                                <span>Fire/Smoke</span>
+                            </div>
+                            <div class="sensor-item siren" onclick="selectSensor('siren')" id="sensor-siren">
+                                <span class="sensor-icon-preview">🔊</span>
+                                <span>Siren</span>
+                            </div>
+                            <div class="sensor-item outdoor" onclick="selectSensor('outdoor')" id="sensor-outdoor">
+                                <span class="sensor-icon-preview">🌐</span>
+                                <span>Outdoor Sensor</span>
+                            </div>
+                        </div>
+
+                        <div class="sensor-legend">
+                            <div class="legend-title">📋 PLACED SENSORS</div>
+                            <div class="legend-grid" id="sensorCounts">
+                                <div class="legend-item"><span class="legend-icon">🚪</span> Door: <span id="count-door">0</span></div>
+                                <div class="legend-item"><span class="legend-icon">🪟</span> Window: <span id="count-window">0</span></div>
+                                <div class="legend-item"><span class="legend-icon">↻</span> Motion: <span id="count-motion">0</span></div>
+                                <div class="legend-item"><span class="legend-icon">🔥</span> Fire: <span id="count-fire">0</span></div>
+                                <div class="legend-item"><span class="legend-icon">🔊</span> Siren: <span id="count-siren">0</span></div>
+                                <div class="legend-item"><span class="legend-icon">🌐</span> Outdoor: <span id="count-outdoor">0</span></div>
+                            </div>
+                        </div>
+
+                        <button class="tool-btn" style="margin-top: 20px; background: #DC2626; color: white;" onclick="clearCanvas()">
+                            🗑️ Clear All
+                        </button>
+                    </div>
+
+                    <!-- Drawing Canvas -->
+                    <div class="drawing-canvas-container">
+                        <canvas id="drawingCanvas" width="900" height="700"></canvas>
+                        <div class="canvas-coordinates" id="coordinates">X: 0, Y: 0</div>
+                        <div class="canvas-controls no-print">
+                            <button class="canvas-btn" onclick="undoLast()">↩️ Undo</button>
+                            <button class="canvas-btn" onclick="deleteSelected()">🗑️ Delete Selected</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Package Selection -->
+                <h3 style="color: #1E3A8A; margin: 30px 0 15px;">📦 Select Security Packages</h3>
+                <div class="packages-container">
+                    <div class="package-card" id="package1" onclick="togglePackage(1)">
+                        <div class="package-checkbox" id="package1Check"></div>
+                        <div class="package-header">
+                            <div class="package-name">Package 1: Basic</div>
+                        </div>
+                        <ul class="package-features" id="package1Features">
+                            <li>Door Sensors: <span id="p1Doors">2</span></li>
+                            <li>Motion Sensors: <span id="p1Motion">2</span> (1 per floor)</li>
+                            <li>Indoor Siren (1st floor)</li>
+                            <li>Fire/Smoke (kitchen)</li>
+                        </ul>
+                    </div>
+
+                    <div class="package-card" id="package2" onclick="togglePackage(2)">
+                        <div class="package-checkbox" id="package2Check"></div>
+                        <div class="package-header">
+                            <div class="package-name">Package 2: Standard</div>
+                        </div>
+                        <ul class="package-features" id="package2Features">
+                            <li>Door Sensors: <span id="p2Doors">2</span></li>
+                            <li>Window Sensors: <span id="p2Windows">10</span></li>
+                            <li>Motion Sensors: <span id="p2Motion">2</span> (1 per floor)</li>
+                            <li>Indoor Siren (1st floor)</li>
+                            <li>Fire/Smoke (kitchen)</li>
+                        </ul>
+                    </div>
+
+                    <div class="package-card premium" id="package3" onclick="togglePackage(3)">
+                        <div class="package-checkbox" id="package3Check"></div>
+                        <div class="package-header">
+                            <div class="package-name">Package 3: Perimeter</div>
+                        </div>
+                        <ul class="package-features">
+                            <li>4 Outdoor Motion Sensors (corners)</li>
+                            <li>Outdoor Siren</li>
+                        </ul>
+                        <div class="bundle-note">✨ Add to Package 1 or 2</div>
+                    </div>
+                </div>
+
+                <!-- Monitoring Options -->
+                <div class="monitoring-section">
+                    <h4 style="color: #1E3A8A;">🔒 Monitoring Option:</h4>
+                    <div class="monitoring-grid">
+                        <div class="monitoring-option" onclick="selectMonitoring('self', this)">
+                            <input type="radio" name="monitoring" value="self" checked hidden>
+                            <div class="monitoring-name">Self-Monitoring</div>
+                        </div>
+                        <div class="monitoring-option" onclick="selectMonitoring('agency', this)">
+                            <input type="radio" name="monitoring" value="agency" hidden>
+                            <div class="monitoring-name">Private Agency</div>
+                        </div>
+                        <div class="monitoring-option" onclick="selectMonitoring('village', this)">
+                            <input type="radio" name="monitoring" value="village" hidden>
+                            <div class="monitoring-name">Village Security</div>
+                        </div>
+                        <div class="monitoring-option" onclick="selectMonitoring('sits', this)">
+                            <input type="radio" name="monitoring" value="sits" hidden>
+                            <div class="monitoring-name">SITS 24/7 <span class="sits-badge">Com Center</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Results -->
+                <div class="results-panel">
+                    <h4 style="color: #1E3A8A; margin-bottom: 15px;">🛡️ Selected Package Breakdown</h4>
+                    <div class="sensors-grid" id="sensorsGrid"></div>
+                    <div id="totalSection" class="total-section"></div>
+                </div>
+
+                <!-- Print Section - Optimized for single A4 page -->
+                <div class="print-section" id="printSection">
+                    <div class="print-container">
+                        <!-- Left Side - All Information -->
+                        <div class="print-left">
+                            <div class="print-header">
+                                <h2>BATHALA SECURITY ASSESSMENT</h2>
+                                <p>Property Security Evaluation Report</p>
+                            </div>
+                            
+                            <!-- Client Information -->
+                            <div class="print-data-card">
+                                <h4>📋 CLIENT INFORMATION</h4>
+                                <div class="print-data-row"><span class="print-label">Name:</span> <span class="print-value" id="printName">John Doe</span></div>
+                                <div class="print-data-row"><span class="print-label">Contact:</span> <span class="print-value" id="printContact">+1 234 5678</span></div>
+                                <div class="print-data-row"><span class="print-label">Email:</span> <span class="print-value" id="printEmail">john@example.com</span></div>
+                            </div>
+
+                            <!-- Property Details -->
+                            <div class="print-data-card">
+                                <h4>🏠 PROPERTY DETAILS</h4>
+                                <div class="print-data-row"><span class="print-label">Lot Size:</span> <span class="print-value" id="printLotSize">300</span> sqm</div>
+                                <div class="print-data-row"><span class="print-label">House Size:</span> <span class="print-value" id="printHouseSize">200</span> sqm</div>
+                                <div class="print-data-row"><span class="print-label">Floors/Rooms:</span> <span class="print-value" id="printStories">2</span> / <span class="print-value" id="printRooms">4</span></div>
+                                <div class="print-data-row"><span class="print-label">Kitchens/Baths:</span> <span class="print-value" id="printKitchens">1</span> / <span class="print-value" id="printBathrooms">2</span></div>
+                                <div class="print-data-row"><span class="print-label">Front/Back Doors:</span> <span class="print-value" id="printFrontDoors">1</span> / <span class="print-value" id="printBackDoors">1</span></div>
+                                <div class="print-data-row"><span class="print-label">Windows:</span> <span class="print-value" id="printWindows">10</span></div>
+                                <div class="print-data-row"><span class="print-label">Garden/Pool:</span> <span class="print-value" id="printGarden">No</span> / <span class="print-value" id="printPool">No</span></div>
+                            </div>
+
+                            <!-- Occupants & Lifestyle -->
+                            <div class="print-data-card">
+                                <h4>👥 OCCUPANTS & LIFESTYLE</h4>
+                                <div class="print-data-row"><span class="print-label">Total Occupants:</span> <span class="print-value" id="printTotalOccupants">4</span></div>
+                                <div class="print-data-row"><span class="print-label">Special Needs:</span> <span class="print-value" id="printSpecialNeeds">None</span></div>
+                                <div class="print-data-row"><span class="print-label">Pets:</span> <span class="print-value" id="printPets">No</span></div>
+                                <div class="print-data-row"><span class="print-label">Activities:</span> <span class="print-value" id="printActivities">Home</span></div>
+                                <div class="print-data-row"><span class="print-label">Parties:</span> <span class="print-value" id="printParties">Rarely</span></div>
+                                <div class="print-data-row"><span class="print-label">Deliveries:</span> <span class="print-value" id="printDeliveries">No</span></div>
+                                <div class="print-data-row"><span class="print-label">Stay Home:</span> <span class="print-value" id="printStayHome">1</span> person</div>
+                            </div>
+
+                            <!-- Packages & Monitoring -->
+                            <div class="print-data-card">
+                                <h4>📦 PACKAGES & MONITORING</h4>
+                                <div class="print-data-row"><span class="print-label">Selected:</span> <span class="print-value" id="printPackages">Basic + Standard</span></div>
+                                <div class="print-data-row"><span class="print-label">Components:</span> <span class="print-value" id="printTotal">18</span></div>
+                                <div class="print-data-row"><span class="print-label">Monitoring:</span> <span class="print-value" id="printMonitoring">Self-Monitoring</span></div>
+                            </div>
+
+                            <!-- Sensor Summary -->
+                            <div class="print-data-card">
+                                <h4>📊 SENSOR SUMMARY</h4>
+                                <div class="sensor-summary-grid">
+                                    <div class="sensor-summary-item"><span>🚪</span> Door: <span class="print-value" id="printDoorCount">2</span></div>
+                                    <div class="sensor-summary-item"><span>🪟</span> Window: <span class="print-value" id="printWindowCount">10</span></div>
+                                    <div class="sensor-summary-item"><span>↻</span> Motion: <span class="print-value" id="printMotionCount">2</span></div>
+                                    <div class="sensor-summary-item"><span>🔥</span> Fire: <span class="print-value" id="printFireCount">1</span></div>
+                                    <div class="sensor-summary-item"><span>🔊</span> Siren: <span class="print-value" id="printSirenCount">1</span></div>
+                                    <div class="sensor-summary-item"><span>🌐</span> Outdoor: <span class="print-value" id="printOutdoorCount">4</span></div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Side - Smaller Drawing Canvas -->
+                        <div class="print-right">
+                            <h4 style="color: #1E3A8A; margin: 0 0 3px 0; font-size: 9pt;">🏠 PROPERTY LAYOUT</h4>
+                            <canvas id="printCanvas" width="400" height="500" style="border: 1px solid #1E3A8A; border-radius: 4px; width: 100%; height: auto;"></canvas>
+                            
+                            <!-- Footer -->
+                            <div class="print-footer">
+                                Generated: <span id="printDate"></span> | Bathala Assessment
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Navigation -->
+            <div class="button-group no-print">
+                <button class="btn btn-primary" id="prevBtn" onclick="prevStep()">← Previous</button>
+                <button class="btn btn-primary" id="nextBtn" onclick="nextStep()">Next →</button>
+                <button class="btn btn-warning" id="printBtn" style="display: none;" onclick="printAssessment()">🖨️ Print A4</button>
+                <button class="btn btn-success" id="submitBtn" style="display: none;" onclick="submitAssessment()">📧 Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // State management
+        let currentStep = 1;
+        const totalSteps = 5;
+        let selectedPackages = new Set();
+        let selectedMonitoring = 'self';
+
+        // Drawing state
+        let canvas, ctx;
+        let isDrawing = false;
+        let isDragging = false;
+        let startX, startY;
+        let currentTool = 'select';
+        let selectedSensor = 'door';
+        let rooms = [];
+        let doors = [];
+        let windows = [];
+        let sensors = [];
+        let textLabels = [];
+        let undoStack = [];
+        let selectedItem = null;
+        let selectedItemType = null;
+        let dragOffsetX = 0, dragOffsetY = 0;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set default values
+            document.getElementById('firstName').value = 'John';
+            document.getElementById('lastName').value = 'Doe';
+            document.getElementById('email').value = 'john@example.com';
+            document.getElementById('contact').value = '+1 234 5678';
+            
+            // Set property defaults
+            document.getElementById('lotSize').value = '300';
+            document.getElementById('houseSize').value = '200';
+            document.getElementById('stories').value = '2';
+            document.getElementById('rooms').value = '4';
+            document.getElementById('kitchens').value = '1';
+            document.getElementById('bathrooms').value = '2';
+            document.getElementById('frontDoors').value = '1';
+            document.getElementById('backDoors').value = '1';
+            document.getElementById('windows').value = '10';
+            document.getElementById('totalOccupants').value = '4';
+            document.getElementById('stayHome').value = '1';
+            
+            initCanvas();
+            updateCalculations();
+            updatePackageDetails();
+            updateProgress();
+            updateButtons();
+            selectMonitoring('self', document.querySelector('.monitoring-option'));
+            updateTextItemsList();
+        });
+
+        // Canvas initialization
+        function initCanvas() {
+            canvas = document.getElementById('drawingCanvas');
+            ctx = canvas.getContext('2d');
+            
+            canvas.addEventListener('mousedown', handleCanvasMouseDown);
+            canvas.addEventListener('mousemove', handleCanvasMouseMove);
+            canvas.addEventListener('mouseup', handleCanvasMouseUp);
+            canvas.addEventListener('mouseleave', handleCanvasMouseUp);
+            
+            // Touch support
+            canvas.addEventListener('touchstart', handleTouchStart);
+            canvas.addEventListener('touchmove', handleTouchMove);
+            canvas.addEventListener('touchend', handleCanvasMouseUp);
+            
+            // Mouse move for coordinates
+            canvas.addEventListener('mousemove', updateCoordinates);
+            
+            drawCanvas();
+        }
+
+        function getCanvasCoordinates(e) {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = canvas.width / rect.width;
+            const scaleY = canvas.height / rect.height;
+            
+            let clientX, clientY;
+            
+            if (e.touches) {
+                clientX = e.touches[0].clientX;
+                clientY = e.touches[0].clientY;
+            } else {
+                clientX = e.clientX;
+                clientY = e.clientY;
+            }
+            
+            const x = (clientX - rect.left) * scaleX;
+            const y = (clientY - rect.top) * scaleY;
+            
+            return { 
+                x: Math.max(0, Math.min(canvas.width, x)), 
+                y: Math.max(0, Math.min(canvas.height, y)) 
+            };
+        }
+
+        function updateCoordinates(e) {
+            const { x, y } = getCanvasCoordinates(e);
+            document.getElementById('coordinates').textContent = `X: ${Math.round(x)}, Y: ${Math.round(y)}`;
+        }
+
+        function handleTouchStart(e) {
+            e.preventDefault();
+            const mouseEvent = new MouseEvent('mousedown', e.touches[0]);
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            const mouseEvent = new MouseEvent('mousemove', e.touches[0]);
+            canvas.dispatchEvent(mouseEvent);
+            updateCoordinates(e);
+        }
+
+        function findItemAt(x, y) {
+            // Check text labels first
+            for (let i = textLabels.length - 1; i >= 0; i--) {
+                const t = textLabels[i];
+                // Approximate text bounding box
+                const textWidth = t.text.length * 8;
+                const textHeight = 16;
+                if (x >= t.x - 5 && x <= t.x + textWidth + 5 && 
+                    y >= t.y - textHeight && y <= t.y + 5) {
+                    return { type: 'text', index: i, item: t };
+                }
+            }
+            
+            // Check sensors (with circles)
+            for (let i = sensors.length - 1; i >= 0; i--) {
+                const s = sensors[i];
+                const dist = Math.sqrt((s.x - x) ** 2 + (s.y - y) ** 2);
+                if (dist < 15) {
+                    return { type: 'sensor', index: i, item: s };
+                }
+            }
+            
+            // Check doors (just icon, no circle)
+            for (let i = doors.length - 1; i >= 0; i--) {
+                const d = doors[i];
+                const dist = Math.sqrt((d.x - x) ** 2 + (d.y - y) ** 2);
+                if (dist < 12) {
+                    return { type: 'door', index: i, item: d };
+                }
+            }
+            
+            // Check windows (just icon, no circle)
+            for (let i = windows.length - 1; i >= 0; i--) {
+                const w = windows[i];
+                const dist = Math.sqrt((w.x - x) ** 2 + (w.y - y) ** 2);
+                if (dist < 12) {
+                    return { type: 'window', index: i, item: w };
+                }
+            }
+            
+            // Check rooms
+            for (let i = rooms.length - 1; i >= 0; i--) {
+                const r = rooms[i];
+                if (x >= r.x && x <= r.x + r.width && y >= r.y && y <= r.y + r.height) {
+                    return { type: 'room', index: i, item: r };
+                }
+            }
+            
+            return null;
+        }
+
+        function handleCanvasMouseDown(e) {
+            const { x, y } = getCanvasCoordinates(e);
+            
+            if (currentTool === 'select') {
+                const item = findItemAt(x, y);
+                if (item) {
+                    selectedItem = item;
+                    selectedItemType = item.type;
+                    isDragging = true;
+                    
+                    // Calculate drag offset
+                    if (item.type === 'room') {
+                        dragOffsetX = x - item.item.x;
+                        dragOffsetY = y - item.item.y;
+                    } else {
+                        dragOffsetX = 0;
+                        dragOffsetY = 0;
+                    }
+                    
+                    saveState();
+                    drawCanvas();
+                } else {
+                    selectedItem = null;
+                    selectedItemType = null;
+                    drawCanvas();
+                }
+            } 
+            else if (currentTool === 'draw') {
+                startX = x;
+                startY = y;
+                isDrawing = true;
+            }
+            else if (currentTool === 'door') {
+                doors.push({ x, y });
+                saveState();
+                drawCanvas();
+            }
+            else if (currentTool === 'window') {
+                windows.push({ x, y });
+                saveState();
+                drawCanvas();
+            }
+            else if (currentTool === 'sensor') {
+                sensors.push({ type: selectedSensor, x, y });
+                saveState();
+                updateSensorCounts();
+                drawCanvas();
+            }
+        }
+
+        function handleCanvasMouseMove(e) {
+            const { x, y } = getCanvasCoordinates(e);
+            
+            if (isDragging && selectedItem) {
+                // Move selected item
+                switch (selectedItem.type) {
+                    case 'room':
+                        selectedItem.item.x = x - dragOffsetX;
+                        selectedItem.item.y = y - dragOffsetY;
+                        break;
+                    case 'text':
+                    case 'door':
+                    case 'window':
+                    case 'sensor':
+                        selectedItem.item.x = x;
+                        selectedItem.item.y = y;
+                        break;
+                }
+                drawCanvas();
+            }
+            else if (isDrawing && currentTool === 'draw') {
+                drawCanvas();
+                // Draw preview rectangle
+                ctx.strokeStyle = '#1E3A8A';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([5, 5]);
+                ctx.strokeRect(startX, startY, x - startX, y - startY);
+                ctx.setLineDash([]);
+            }
+        }
+
+        function handleCanvasMouseUp(e) {
+            if (isDragging) {
+                isDragging = false;
+                selectedItem = null;
+                selectedItemType = null;
+                drawCanvas();
+            }
+            else if (isDrawing && currentTool === 'draw') {
+                const { x, y } = getCanvasCoordinates(e);
+                
+                if (Math.abs(x - startX) > 20 && Math.abs(y - startY) > 20) {
+                    rooms.push({
+                        x: Math.min(startX, x),
+                        y: Math.min(startY, y),
+                        width: Math.abs(x - startX),
+                        height: Math.abs(y - startY)
+                    });
+                    saveState();
+                }
+                
+                isDrawing = false;
+                drawCanvas();
+            }
+        }
+
+        function drawCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            ctx.strokeStyle = '#e2e8f0';
+            ctx.lineWidth = 0.5;
+            for (let i = 0; i < canvas.width; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < canvas.height; i += 40) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+            
+            // Draw rooms
+            rooms.forEach((room, index) => {
+                ctx.fillStyle = 'rgba(245, 158, 11, 0.1)';
+                ctx.fillRect(room.x, room.y, room.width, room.height);
+                
+                // Highlight if selected
+                if (selectedItem && selectedItem.type === 'room' && selectedItem.index === index) {
+                    ctx.strokeStyle = '#F59E0B';
+                    ctx.lineWidth = 4;
+                } else {
+                    ctx.strokeStyle = '#1E3A8A';
+                    ctx.lineWidth = 3;
+                }
+                
+                ctx.strokeRect(room.x, room.y, room.width, room.height);
+            });
+            
+            // Draw doors - just icon, no circle (structural)
+            doors.forEach((door, index) => {
+                // Highlight if selected
+                if (selectedItem && selectedItem.type === 'door' && selectedItem.index === index) {
+                    ctx.shadowColor = '#F59E0B';
+                    ctx.shadowBlur = 15;
+                }
+                
+                // Door icon only - no circle background
+                ctx.fillStyle = '#1E3A8A';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🚪', door.x, door.y);
+                
+                ctx.shadowBlur = 0;
+            });
+            
+            // Draw windows - just icon, no circle (structural)
+            windows.forEach((window, index) => {
+                // Highlight if selected
+                if (selectedItem && selectedItem.type === 'window' && selectedItem.index === index) {
+                    ctx.shadowColor = '#F59E0B';
+                    ctx.shadowBlur = 15;
+                }
+                
+                // Window icon only - no circle background
+                ctx.fillStyle = '#1E3A8A';
+                ctx.font = '20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🪟', window.x, window.y);
+                
+                ctx.shadowBlur = 0;
+            });
+            
+            // Draw text labels
+            textLabels.forEach((label, index) => {
+                // Highlight if selected
+                if (selectedItem && selectedItem.type === 'text' && selectedItem.index === index) {
+                    ctx.shadowColor = '#F59E0B';
+                    ctx.shadowBlur = 15;
+                }
+                
+                // Draw background for text
+                const metrics = ctx.measureText(label.text);
+                ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+                ctx.fillRect(label.x - 4, label.y - 16, metrics.width + 8, 22);
+                ctx.strokeStyle = '#1E3A8A';
+                ctx.lineWidth = 1;
+                ctx.strokeRect(label.x - 4, label.y - 16, metrics.width + 8, 22);
+                
+                // Draw text
+                ctx.fillStyle = '#1E3A8A';
+                ctx.font = 'bold 14px Arial';
+                ctx.fillText(label.text, label.x, label.y);
+                
+                ctx.shadowBlur = 0;
+            });
+            
+            // Draw sensors - with circles (electronic devices)
+            sensors.forEach((sensor, index) => {
+                let icon;
+                
+                switch(sensor.type) {
+                    case 'door': icon = '🚪'; break;
+                    case 'window': icon = '🪟'; break;
+                    case 'motion': icon = '↻'; break;
+                    case 'fire': icon = '🔥'; break;
+                    case 'siren': icon = '🔊'; break;
+                    case 'outdoor': icon = '🌐'; break;
+                }
+                
+                // Highlight if selected
+                if (selectedItem && selectedItem.type === 'sensor' && selectedItem.index === index) {
+                    ctx.shadowColor = '#F59E0B';
+                    ctx.shadowBlur = 20;
+                }
+                
+                // Light gray circle background for sensors only
+                ctx.fillStyle = '#f1f5f9';
+                ctx.beginPath();
+                ctx.arc(sensor.x, sensor.y, 14, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.strokeStyle = '#94a3b8';
+                ctx.lineWidth = 1;
+                ctx.stroke();
+                
+                // Icon centered
+                ctx.fillStyle = '#1E3A8A';
+                ctx.font = '16px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(icon, sensor.x, sensor.y);
+                
+                ctx.shadowBlur = 0;
+            });
+            
+            updatePrintCanvas();
+        }
+
+        function addTextLabel() {
+            const textInput = document.getElementById('textInput');
+            const text = textInput.value.trim();
+            
+            if (text === '') {
+                alert('Please enter some text');
+                return;
+            }
+            
+            // Place text in the center of the visible canvas area
+            const x = canvas.width / 2;
+            const y = canvas.height / 2;
+            
+            textLabels.push({ text, x, y });
+            textInput.value = '';
+            saveState();
+            updateTextItemsList();
+            drawCanvas();
+        }
+
+        function updateTextItemsList() {
+            const listContainer = document.getElementById('textItemsList');
+            if (!listContainer) return;
+            
+            let html = '';
+            textLabels.forEach((label, index) => {
+                html += `
+                    <div class="text-item">
+                        <span>${label.text}</span>
+                        <button onclick="deleteTextItem(${index})">✕</button>
+                    </div>
+                `;
+            });
+            
+            listContainer.innerHTML = html || '<div style="color: #94a3b8; text-align: center; padding: 10px;">No text labels added</div>';
+        }
+
+        function deleteTextItem(index) {
+            textLabels.splice(index, 1);
+            saveState();
+            updateTextItemsList();
+            drawCanvas();
+        }
+
+        function updatePrintCanvas() {
+            const printCanvas = document.getElementById('printCanvas');
+            const printCtx = printCanvas.getContext('2d');
+            
+            printCtx.clearRect(0, 0, printCanvas.width, printCanvas.height);
+            printCtx.drawImage(canvas, 0, 0, printCanvas.width, printCanvas.height);
+        }
+
+        function updateSensorCounts() {
+            const counts = { door: 0, window: 0, motion: 0, fire: 0, siren: 0, outdoor: 0 };
+            sensors.forEach(s => counts[s.type]++);
+            
+            document.getElementById('count-door').textContent = counts.door;
+            document.getElementById('count-window').textContent = counts.window;
+            document.getElementById('count-motion').textContent = counts.motion;
+            document.getElementById('count-fire').textContent = counts.fire;
+            document.getElementById('count-siren').textContent = counts.siren;
+            document.getElementById('count-outdoor').textContent = counts.outdoor;
+            
+            // Update print sensor counts
+            document.getElementById('printDoorCount').textContent = counts.door;
+            document.getElementById('printWindowCount').textContent = counts.window;
+            document.getElementById('printMotionCount').textContent = counts.motion;
+            document.getElementById('printFireCount').textContent = counts.fire;
+            document.getElementById('printSirenCount').textContent = counts.siren;
+            document.getElementById('printOutdoorCount').textContent = counts.outdoor;
+        }
+
+        function saveState() {
+            undoStack.push({
+                rooms: JSON.parse(JSON.stringify(rooms)),
+                doors: JSON.parse(JSON.stringify(doors)),
+                windows: JSON.parse(JSON.stringify(windows)),
+                sensors: JSON.parse(JSON.stringify(sensors)),
+                textLabels: JSON.parse(JSON.stringify(textLabels))
+            });
+            
+            // Limit stack size
+            if (undoStack.length > 20) {
+                undoStack.shift();
+            }
+        }
+
+        function undoLast() {
+            if (undoStack.length > 0) {
+                const last = undoStack.pop();
+                rooms = last.rooms;
+                doors = last.doors;
+                windows = last.windows;
+                sensors = last.sensors;
+                textLabels = last.textLabels;
+                selectedItem = null;
+                drawCanvas();
+                updateSensorCounts();
+                updateTextItemsList();
+            }
+        }
+
+        function deleteSelected() {
+            if (selectedItem) {
+                switch (selectedItem.type) {
+                    case 'room':
+                        rooms.splice(selectedItem.index, 1);
+                        break;
+                    case 'door':
+                        doors.splice(selectedItem.index, 1);
+                        break;
+                    case 'window':
+                        windows.splice(selectedItem.index, 1);
+                        break;
+                    case 'sensor':
+                        sensors.splice(selectedItem.index, 1);
+                        updateSensorCounts();
+                        break;
+                    case 'text':
+                        textLabels.splice(selectedItem.index, 1);
+                        updateTextItemsList();
+                        break;
+                }
+                selectedItem = null;
+                saveState();
+                drawCanvas();
+            }
+        }
+
+        function clearCanvas() {
+            if (confirm('Clear all drawings?')) {
+                rooms = [];
+                doors = [];
+                windows = [];
+                sensors = [];
+                textLabels = [];
+                undoStack = [];
+                selectedItem = null;
+                drawCanvas();
+                updateSensorCounts();
+                updateTextItemsList();
+            }
+        }
+
+        function setTool(tool) {
+            currentTool = tool;
+            document.querySelectorAll('.tool-btn').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tool + 'Tool').classList.add('active');
+            
+            // Show/hide text tool section
+            const textSection = document.getElementById('textToolSection');
+            if (tool === 'text') {
+                textSection.style.display = 'block';
+            } else {
+                textSection.style.display = 'none';
+            }
+            
+            // Remove sensor selection highlight
+            document.querySelectorAll('.sensor-item').forEach(item => item.classList.remove('active'));
+        }
+
+        function selectSensor(type) {
+            selectedSensor = type;
+            currentTool = 'sensor';
+            document.querySelectorAll('.sensor-item').forEach(item => item.classList.remove('active'));
+            document.getElementById('sensor-' + type).classList.add('active');
+            setTool('sensor');
+        }
+
+        // Navigation
+        function goToStep(step) {
+            if (step < 1 || step > totalSteps) return;
+            
+            for (let i = 1; i <= totalSteps; i++) {
+                document.getElementById(`step${i}`).classList.remove('active');
+                document.querySelectorAll('.progress-step')[i-1].classList.remove('active');
+            }
+            
+            document.getElementById(`step${step}`).classList.add('active');
+            document.querySelectorAll('.progress-step')[step-1].classList.add('active');
+            
+            currentStep = step;
+            updateProgress();
+            updateButtons();
+            
+            if (step === 5) {
+                updatePackageDetails();
+                updateSelectedPackagesBreakdown();
+                updatePrintInfo();
+                updateSensorCounts();
+            }
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) goToStep(currentStep + 1);
+        }
+
+        function prevStep() {
+            if (currentStep > 1) goToStep(currentStep - 1);
+        }
+
+        function updateProgress() {
+            document.getElementById('progressFill').style.width = (currentStep / totalSteps * 100) + '%';
+        }
+
+        function updateButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            const printBtn = document.getElementById('printBtn');
+            
+            prevBtn.style.display = currentStep === 1 ? 'none' : 'inline-block';
+            
+            if (currentStep === totalSteps) {
+                nextBtn.style.display = 'none';
+                printBtn.style.display = 'inline-block';
+                submitBtn.style.display = 'inline-block';
+            } else {
+                nextBtn.style.display = 'inline-block';
+                printBtn.style.display = 'none';
+                submitBtn.style.display = 'none';
+            }
+        }
+
+        // Package selection
+        function togglePackage(pkg) {
+            if (pkg === 3) {
+                if (selectedPackages.has(3)) {
+                    selectedPackages.delete(3);
+                } else {
+                    selectedPackages.add(3);
+                }
+            } else {
+                if (selectedPackages.has(pkg)) {
+                    selectedPackages.delete(pkg);
+                } else {
+                    if (pkg === 1 && selectedPackages.has(2)) selectedPackages.delete(2);
+                    if (pkg === 2 && selectedPackages.has(1)) selectedPackages.delete(1);
+                    selectedPackages.add(pkg);
+                }
+            }
+            
+            updatePackageSelectionUI();
+            if (currentStep === 5) {
+                updateSelectedPackagesBreakdown();
+                updatePrintInfo();
+            }
+        }
+
+        function updatePackageSelectionUI() {
+            document.getElementById('package1').classList.remove('selected');
+            document.getElementById('package2').classList.remove('selected');
+            document.getElementById('package3').classList.remove('selected');
+            
+            selectedPackages.forEach(pkg => {
+                document.getElementById(`package${pkg}`).classList.add('selected');
+            });
+        }
+
+        function togglePetSizes() {
+            const petsInside = document.getElementById('petsInside').value === 'true';
+            document.getElementById('petSizesGroup').style.display = petsInside ? 'block' : 'none';
+        }
+
+        function updatePackageDetails() {
+            const stories = parseInt(document.getElementById('stories').value) || 2;
+            const frontDoors = parseInt(document.getElementById('frontDoors').value) || 1;
+            const backDoors = parseInt(document.getElementById('backDoors').value) || 1;
+            const windows = parseInt(document.getElementById('windows').value) || 10;
+            
+            document.getElementById('p1Doors').textContent = frontDoors + backDoors;
+            document.getElementById('p1Motion').textContent = stories;
+            document.getElementById('p2Doors').textContent = frontDoors + backDoors;
+            document.getElementById('p2Windows').textContent = windows;
+            document.getElementById('p2Motion').textContent = stories;
+        }
+
+        function updateSelectedPackagesBreakdown() {
+            const stories = parseInt(document.getElementById('stories').value) || 2;
+            const frontDoors = parseInt(document.getElementById('frontDoors').value) || 1;
+            const backDoors = parseInt(document.getElementById('backDoors').value) || 1;
+            const windows = parseInt(document.getElementById('windows').value) || 10;
+            
+            const grid = document.getElementById('sensorsGrid');
+            let total = 0;
+            let html = '';
+            
+            if (selectedPackages.has(1)) {
+                const p1Total = frontDoors + backDoors + stories + 2;
+                total += p1Total;
+                html += `
+                    <div class="sensor-card">
+                        <h4>Package 1 - Basic</h4>
+                        <div class="value">${p1Total}</div>
+                        <small>components</small>
+                    </div>
+                `;
+            }
+            
+            if (selectedPackages.has(2)) {
+                const p2Total = frontDoors + backDoors + windows + stories + 2;
+                total += p2Total;
+                html += `
+                    <div class="sensor-card">
+                        <h4>Package 2 - Standard</h4>
+                        <div class="value">${p2Total}</div>
+                        <small>components</small>
+                    </div>
+                `;
+            }
+            
+            if (selectedPackages.has(3)) {
+                total += 5;
+                html += `
+                    <div class="sensor-card">
+                        <h4>Package 3 - Perimeter</h4>
+                        <div class="value">5</div>
+                        <small>components</small>
+                    </div>
+                `;
+            }
+            
+            grid.innerHTML = html || '<div style="grid-column:1/-1; text-align:center; padding:30px;">Select packages to see breakdown</div>';
+            
+            document.getElementById('totalSection').innerHTML = total > 0 ? 
+                `<div class="total-value">${total}</div><div>Total Security Components</div>` :
+                '<div>Select packages to see total</div>';
+        }
+
+        function selectMonitoring(type, element) {
+            selectedMonitoring = type;
+            document.querySelectorAll('.monitoring-option').forEach(opt => opt.classList.remove('selected'));
+            element.classList.add('selected');
+            if (currentStep === 5) {
+                updatePrintInfo();
+            }
+        }
+
+        function updatePrintInfo() {
+            // Client Info
+            document.getElementById('printName').textContent = 
+                document.getElementById('firstName').value + ' ' + document.getElementById('lastName').value;
+            document.getElementById('printContact').textContent = document.getElementById('contact').value;
+            document.getElementById('printEmail').textContent = document.getElementById('email').value;
+            
+            // Property Details
+            document.getElementById('printLotSize').textContent = document.getElementById('lotSize').value;
+            document.getElementById('printHouseSize').textContent = document.getElementById('houseSize').value;
+            document.getElementById('printStories').textContent = document.getElementById('stories').value;
+            document.getElementById('printRooms').textContent = document.getElementById('rooms').value;
+            document.getElementById('printKitchens').textContent = document.getElementById('kitchens').value;
+            document.getElementById('printBathrooms').textContent = document.getElementById('bathrooms').value;
+            document.getElementById('printFrontDoors').textContent = document.getElementById('frontDoors').value;
+            document.getElementById('printBackDoors').textContent = document.getElementById('backDoors').value;
+            document.getElementById('printWindows').textContent = document.getElementById('windows').value;
+            
+            // Outdoor Features
+            const hasFrontGarden = document.getElementById('frontGarden').checked;
+            const hasBackGarden = document.getElementById('backGarden').checked;
+            const hasPool = document.getElementById('swimmingPool').checked;
+            document.getElementById('printGarden').textContent = (hasFrontGarden || hasBackGarden) ? 'Yes' : 'No';
+            document.getElementById('printPool').textContent = hasPool ? 'Yes' : 'No';
+            
+            // Occupants
+            document.getElementById('printTotalOccupants').textContent = document.getElementById('totalOccupants').value;
+            
+            // Special Needs
+            let specialNeeds = [];
+            if (document.getElementById('seniorCitizen').checked) specialNeeds.push('Senior');
+            if (document.getElementById('baby').checked) specialNeeds.push('Baby');
+            if (document.getElementById('housemaids').checked) specialNeeds.push('Housemaid');
+            if (document.getElementById('driver').checked) specialNeeds.push('Driver');
+            document.getElementById('printSpecialNeeds').textContent = specialNeeds.length > 0 ? specialNeeds.join(', ') : 'None';
+            
+            // Pets
+            const petsOutside = document.getElementById('petsOutside').value === 'true';
+            const petsInside = document.getElementById('petsInside').value === 'true';
+            let petsText = 'No';
+            if (petsOutside || petsInside) {
+                petsText = 'Yes';
+                if (petsInside) {
+                    const sizes = [];
+                    if (document.getElementById('petsSmall')?.checked) sizes.push('Small');
+                    if (document.getElementById('petsMedium')?.checked) sizes.push('Medium');
+                    if (document.getElementById('petsLarge')?.checked) sizes.push('Large');
+                    if (sizes.length > 0) petsText += ' (Inside: ' + sizes.join(', ') + ')';
+                }
+                if (petsOutside) petsText += ' (Outside: Yes)';
+            }
+            document.getElementById('printPets').textContent = petsText;
+            
+            // Lifestyle
+            let activities = [];
+            if (document.getElementById('weekdaySchool').checked) activities.push('School');
+            if (document.getElementById('weekdayWork').checked) activities.push('Work');
+            if (document.getElementById('weekdayHome').checked) activities.push('Home');
+            document.getElementById('printActivities').textContent = activities.length > 0 ? activities.join(', ') : 'Home';
+            
+            document.getElementById('printParties').textContent = document.getElementById('hostsParties').value === 'true' ? 'Often' : 'Rarely';
+            document.getElementById('printDeliveries').textContent = document.getElementById('frequentDeliveries').value === 'true' ? 'Yes' : 'No';
+            document.getElementById('printStayHome').textContent = document.getElementById('stayHome').value;
+            
+            // Packages
+            let packageText = 'None';
+            let total = 0;
+            if (selectedPackages.size > 0) {
+                const names = [];
+                if (selectedPackages.has(1)) names.push('Basic');
+                if (selectedPackages.has(2)) names.push('Standard');
+                if (selectedPackages.has(3)) names.push('Perimeter');
+                packageText = names.join(' + ');
+                
+                const stories = parseInt(document.getElementById('stories').value) || 2;
+                const frontDoors = parseInt(document.getElementById('frontDoors').value) || 1;
+                const backDoors = parseInt(document.getElementById('backDoors').value) || 1;
+                const windows = parseInt(document.getElementById('windows').value) || 10;
+                
+                if (selectedPackages.has(1)) total += frontDoors + backDoors + stories + 2;
+                if (selectedPackages.has(2)) total += frontDoors + backDoors + windows + stories + 2;
+                if (selectedPackages.has(3)) total += 5;
+            }
+            
+            document.getElementById('printPackages').textContent = packageText;
+            document.getElementById('printTotal').textContent = total;
+            
+            // Monitoring
+            const monitoringNames = {self:'Self-Monitoring', agency:'Private Agency', village:'Village Security', sits:'SITS 24/7'};
+            document.getElementById('printMonitoring').textContent = monitoringNames[selectedMonitoring];
+            
+            // Date
+            document.getElementById('printDate').textContent = new Date().toLocaleString();
+        }
+
+        function updateCalculations() {
+            if (currentStep === 5) {
+                updatePackageDetails();
+                updateSelectedPackagesBreakdown();
+                updatePrintInfo();
+            }
+        }
+
+        function printAssessment() {
+            updatePrintCanvas();
+            window.print();
+        }
+
+        function submitAssessment() {
+            if (!document.getElementById('firstName').value || !document.getElementById('lastName').value) {
+                alert('Please complete basic information in Step 1');
+                goToStep(1);
+                return;
+            }
+            
+            if (selectedPackages.size === 0) {
+                alert('Please select at least one security package');
+                return;
+            }
+            
+            alert('✅ Assessment submitted! A security consultant will contact you within 24 hours.');
+        }
+    </script>
+</body>
+</html>
